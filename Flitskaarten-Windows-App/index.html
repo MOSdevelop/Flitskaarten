@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flitskaarten</title>
+<style>
+@page { size: A4; margin: 0; }
+:root { --bg:#f2f2f7; --panel:#fff; --text:#1c1c1e; --sub:#6e6e73; --line:#e0e0e6; --acc:#5b57d6; color-scheme: light dark; }
+@media (prefers-color-scheme: dark) { :root { --bg:#111114; --panel:#1c1c20; --text:#f2f2f7; --sub:#9a9aa3; --line:#2e2e34; --acc:#8582ff; } }
+* { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { margin:0; font:15px/1.4 "Segoe UI", system-ui, sans-serif; background:var(--bg); color:var(--text); }
+button, input, select, textarea { font:inherit; color:inherit; }
+button { cursor:pointer; }
+h1 { font-size:20px; margin:0; }
+h2 { margin:0 0 12px; font-size:18px; }
+.sp { flex:1; }
+.top { position:sticky; top:0; z-index:5; display:flex; align-items:center; gap:10px; padding:12px 20px; background:color-mix(in srgb, var(--bg) 85%, transparent); backdrop-filter:blur(12px); border-bottom:1px solid var(--line); flex-wrap:wrap; }
+.wrap { max-width:1100px; margin:0 auto; padding:20px 20px 110px; }
+.narrow { max-width:760px; }
+.btn { border:1px solid var(--line); background:var(--panel); border-radius:10px; padding:8px 14px; }
+.btn:hover:not(:disabled) { border-color:var(--acc); }
+.btn:disabled { opacity:.45; cursor:default; }
+.btn.pri { background:var(--acc); border-color:var(--acc); color:#fff; font-weight:600; }
+.btn.big { padding:11px 26px; font-size:16px; }
+.panel { background:var(--panel); border-radius:14px; padding:16px; margin-bottom:18px; display:flex; flex-direction:column; gap:12px; }
+.row { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.sub, .hint { color:var(--sub); font-size:13px; }
+.hint { text-align:center; margin-top:22px; }
+input[type=text], input:not([type]), input[type=number], select, textarea { background:var(--bg); border:1px solid var(--line); border-radius:10px; padding:9px 12px; width:100%; }
+.row input[type=number], .row select { width:auto; }
+details summary { cursor:pointer; font-weight:600; }
+details > div { display:flex; flex-direction:column; gap:10px; margin-top:10px; }
+.bar { display:flex; gap:12px; align-items:center; margin-bottom:18px; flex-wrap:wrap; }
+.bar input { max-width:260px; }
+.seg { display:inline-flex; background:var(--panel); border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+.seg button { border:0; background:none; padding:8px 16px; }
+.seg button.on { background:var(--acc); color:#fff; }
+.decks, .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(230px,1fr)); gap:18px; }
+.dtile, .tile { position:relative; background:var(--panel); border-radius:14px; padding:14px; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:6px; }
+.dtile:hover, .tile:hover { outline:2px solid var(--acc); }
+.dn { font-weight:600; } .dc { color:var(--sub); font-size:13px; }
+.x { position:absolute; top:6px; right:6px; border:0; background:var(--bg); border-radius:8px; padding:3px 7px; opacity:0; }
+.tile:hover .x, .dtile:hover .x { opacity:1; }
+.tile .x.l { right:auto; left:6px; } .tile .x.m { right:40px; }
+.ph { width:196px; height:98px; border-radius:10px; background:var(--c); opacity:.2; }
+.empty { text-align:center; padding:80px 20px; } .empty h2 { font-size:24px; }
+/* kaartjes: ware grootte 52 x 26 mm */
+.card { position:relative; width:52mm; height:26mm; background:#fff; color:#000; overflow:hidden; flex:none; }
+.card .txt { position:absolute; inset:16pt 15pt; display:flex; align-items:center; justify-content:center; text-align:center; overflow:hidden; line-height:1.15; overflow-wrap:anywhere; }
+.card .txt span { display:block; max-width:100%; }
+.t-klassiek::before { content:""; position:absolute; left:50%; margin-left:-13pt; width:26pt; height:3pt; border-radius:2pt; background:var(--c); top:8pt; }
+.t-klassiek.back::before { top:auto; bottom:8pt; }
+.t-band::before { content:""; position:absolute; left:0; right:0; top:0; height:7pt; background:var(--c); }
+.t-band.back::before { top:auto; bottom:0; }
+.t-rand::before { content:""; position:absolute; inset:6pt; border:1.2pt solid var(--c); border-radius:6pt; }
+.t-gekleurd { background:color-mix(in srgb, var(--c) 14%, #fff); }
+.cw { display:inline-block; border-radius:10px; overflow:hidden; box-shadow:0 2px 8px rgba(0,0,0,.18); line-height:0; }
+/* oefenen */
+.study { text-align:center; display:flex; flex-direction:column; align-items:center; gap:16px; padding-top:30px; }
+.study progress { width:100%; max-width:560px; accent-color:var(--acc); }
+.flip { perspective:1200px; }
+.flipin { position:relative; width:52mm; height:26mm; transition:transform .5s; transform-style:preserve-3d; cursor:pointer; }
+.flip.on .flipin { transform:rotateY(180deg); }
+.face { position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden; border-radius:10px; overflow:hidden; box-shadow:0 2px 10px rgba(0,0,0,.2); }
+.face.bk { transform:rotateY(180deg); }
+.ctl { display:flex; gap:12px; margin-top:10px; }
+/* modals */
+.ov { position:fixed; inset:0; background:rgba(0,0,0,.45); display:flex; align-items:center; justify-content:center; padding:16px; z-index:20; }
+.dlg { background:var(--bg); border-radius:16px; padding:20px; width:min(560px,100%); max-height:92vh; overflow:auto; display:flex; flex-direction:column; gap:12px; }
+.dlg label { display:flex; flex-direction:column; gap:5px; font-size:13px; color:var(--sub); font-weight:600; }
+.acts { display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap; }
+.pre { text-align:center; } .pre small { display:block; margin-top:6px; color:var(--sub); }
+.sw { display:flex; gap:8px; flex-wrap:wrap; }
+.sw i { width:34px; height:34px; border-radius:50%; cursor:pointer; display:grid; place-items:center; color:#fff; font-style:normal; }
+.tiles { display:grid; grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); gap:10px; }
+.tl { border:2px solid transparent; border-radius:12px; padding:6px; text-align:center; font-size:12px; cursor:pointer; background:var(--panel); }
+.tl.on { border-color:var(--acc); }
+.tl .big { font-size:24px; }
+.hb { background:rgba(128,128,128,.12); border-radius:14px; padding:16px; display:flex; flex-direction:column; gap:10px; }
+.hb h3 { margin:0; font-size:15px; } .hb p { margin:0; }
+.st { display:flex; gap:12px; align-items:flex-start; }
+.st b { flex:none; width:24px; height:24px; border-radius:50%; background:var(--acc); color:#fff; display:grid; place-items:center; font-size:12px; }
+/* printvoorbeeld */
+.prev { display:flex; flex-wrap:wrap; justify-content:center; gap:22px; }
+.pf { margin:0; text-align:center; } .pf figcaption { margin-top:6px; font-size:13px; color:var(--sub); }
+.pz { box-shadow:0 3px 14px rgba(0,0,0,.25); display:inline-block; line-height:0; }
+.bar2 { position:fixed; left:0; right:0; bottom:0; z-index:6; display:flex; gap:14px; align-items:center; justify-content:center; padding:12px 20px; background:var(--panel); border-top:1px solid var(--line); flex-wrap:wrap; }
+/* pagina's (scherm + print) */
+.page { position:relative; width:210mm; height:297mm; background:#fff; overflow:hidden; break-after:page; page-break-after:always; }
+.inner { position:absolute; inset:0; }
+.slot { position:absolute; }
+.ln { position:absolute; border:0 solid #8a8a8a; }
+.ln.v { border-left-width:.35pt; } .ln.h { border-top-width:.35pt; }
+.ln.d.v { border-left-style:dashed; } .ln.d.h { border-top-style:dashed; }
+#printRoot { position:absolute; left:-99999px; top:0; visibility:hidden; }
+#printRoot .page:last-child { break-after:auto; page-break-after:auto; }
+@media print {
+  body { background:#fff; }
+  #app, #modal { display:none !important; }
+  #printRoot { position:static; visibility:visible; }
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="modal"></div>
+<div id="printRoot"></div>
+
+<script>
+'use strict';
+const COLORS = { blue:'#007AFF', teal:'#30B0C7', green:'#34C759', orange:'#FF9500', red:'#FF3B30', pink:'#FF2D55', purple:'#AF52DE', gray:'#8E8E93', white:'#FFFFFF' };
+const FONTS = { Standaard:'"Segoe UI",system-ui,sans-serif', Serif:'Georgia,"Times New Roman",serif', Mono:'Consolas,"Courier New",monospace', Speels:'"Comic Sans MS","Segoe Print",cursive' };
+const THEMES = { minimaal:'Helemaal wit', klassiek:'Klassiek', gekleurd:'Zacht', band:'Band', rand:'Rand' };
+const KEY = 'flitskaarten.windows.v1';
+const DEFP = { flip:'long', mode:'both', cut:true, ox:0, oy:0, start:0 };
+const IS_APP = !!window.nativePrint;
+const APP_VERSION = '1.0.0';
+let pending = null;
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+const $ = (s, r = document) => r.querySelector(s);
+const clean = s => s.trim().replace(/^"+|"+$/g, '').trim();
+
+let db = load();
+let ui = { view:'home', deckId:null, side:'front', q:'' };
+let st = null, edit = null;
+
+function load() {
+  try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && Array.isArray(d.decks)) return { decks:d.decks, print:{ ...DEFP, ...d.print } }; } catch (e) {}
+  return { decks:[], print:{ ...DEFP } };
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {} }
+const D = () => db.decks.find(d => d.id === ui.deckId);
+
+function newDeck(name) {
+  const colors = Object.keys(COLORS);
+  return { id:uid(), name, color:colors[Math.floor(Math.random() * 6)], font:'Standaard', size:13, bold:false, theme:'klassiek', cards:[] };
+}
+function importLines(deck, text) {
+  let n = 0;
+  for (const line of text.replace(/^\ufeff/, '').split(/\r?\n/)) {
+    const sep = line.includes(';') ? ';' : line.includes('\t') ? '\t' : line.includes(',') ? ',' : null;
+    if (!sep) continue;
+    const i = line.indexOf(sep), f = clean(line.slice(0, i)), b = clean(line.slice(i + 1));
+    if (!f && !b) continue;
+    deck.cards.push({ id:uid(), f, b }); n++;
+  }
+  return n;
+}
+
+/* ---------- kaartjes ---------- */
+function cardHTML(d, text, side) {
+  return `<div class="card t-${d.theme} ${side}" data-base="${d.size}" style="--c:${COLORS[d.color]};font-family:${FONTS[d.font]};font-size:${d.size}pt;font-weight:${d.bold ? 700 : 500}"><div class="txt"><span>${esc(text)}</span></div></div>`;
+}
+const cardWrap = (d, text, side, z) => `<div class="cw" style="zoom:${z}">${cardHTML(d, text, side)}</div>`;
+function fit(root) {
+  root.querySelectorAll('.card').forEach(c => {
+    const t = c.querySelector('.txt'), s = t.firstElementChild;
+    let size = parseFloat(c.dataset.base); const min = size * .4;
+    s.style.fontSize = size + 'pt';
+    while (size > min && s.offsetHeight > t.clientHeight + .5) { size -= .5; s.style.fontSize = size + 'pt'; }
+  });
+}
+
+/* ---------- printpagina's: 3 x 10 kaartjes van 52 x 26 mm op A4 ---------- */
+function sheetsOf(cards, start) {
+  const a = Array(Math.min(Math.max(start, 0), 29)).fill(null).concat(cards), out = [];
+  for (let i = 0; i < a.length; i += 30) out.push(a.slice(i, i + 30));
+  return out;
+}
+function cutLines(full) {
+  const x0 = 27, y0 = 18.5, x1 = 183, y1 = 278.5, e = 5, g = 1.5;
+  const ln = (x, y, len, t) => `<i class="ln ${t} ${full ? 'd' : ''}" style="left:${x}mm;top:${y}mm;${t === 'v' ? 'height' : 'width'}:${len}mm"></i>`;
+  let h = '';
+  for (let c = 0; c <= 3; c++) {
+    const x = x0 + c * 52;
+    h += full ? ln(x, y0 - e, y1 - y0 + 2 * e, 'v') : ln(x, y0 - e, e - g, 'v') + ln(x, y1 + g, e - g, 'v');
+  }
+  for (let r = 0; r <= 10; r++) {
+    const y = y0 + r * 26;
+    h += full ? ln(x0 - e, y, x1 - x0 + 2 * e, 'h') : ln(x0 - e, y, e - g, 'h') + ln(x1 + g, y, e - g, 'h');
+  }
+  return h;
+}
+function pageHTML(d, slots, side, p) {
+  const back = side === 'back';
+  let h = `<div class="page"><div class="inner" style="transform:translate(${back ? p.ox : 0}mm,${back ? p.oy : 0}mm)">`;
+  slots.forEach((c, i) => {
+    if (!c) return;
+    let col = i % 3, row = Math.floor(i / 3);
+    if (back) { if (p.flip === 'long') col = 2 - col; else row = 9 - row; }  // gespiegeld: valt na omdraaien op de voorkant
+    h += `<div class="slot" style="left:${27 + col * 52}mm;top:${18.5 + row * 26}mm">${cardHTML(d, back ? c.b : c.f, side)}</div>`;
+  });
+  if (p.cut) h += cutLines(!back);
+  return h + '</div></div>';
+}
+
+/* ---------- schermen ---------- */
+const app = $('#app');
+function render() {
+  ({ home, deck:deckView, print:printView, study:studyView })[ui.view]();
+  if (ui.view !== 'print') fit(app);
+  window.scrollTo(0, 0);
+}
+
+function home() {
+  app.innerHTML = `<header class="top"><h1>Flitskaarten</h1><div class="sp"></div><button class="btn" data-act="help">? Help</button><button class="btn pri" data-act="newdeck">+ Nieuwe stapel</button></header>
+  <main class="wrap">${db.decks.length ? `<div class="decks">${db.decks.map(d => {
+    const c = d.cards[0];
+    return `<div class="dtile" data-act="open" data-id="${d.id}">${c ? cardWrap(d, c.f, 'front', 1) : `<div class="ph" style="--c:${d.color === 'white' ? '#8E8E93' : COLORS[d.color]}"></div>`}<div class="dn">${esc(d.name)}</div><div class="dc">${d.cards.length} ${d.cards.length === 1 ? 'kaart' : 'kaarten'}</div><button class="x" data-act="deldeck" data-id="${d.id}" title="Verwijderen">🗑</button></div>`;
+  }).join('')}</div>` : `<div class="empty"><h2>Maak je eerste stapel</h2><p class="sub">Maak flitskaarten van 5,2 × 2,6 cm, bekijk precies hoe ze eruitzien en print ze dubbelzijdig met knippijnen.</p><p><button class="btn pri big" data-act="newdeck">+ Nieuwe stapel</button></p><p><button class="btn" data-act="sample">Voorbeeldstapel proberen</button></p></div>`}</main>`;
+}
+
+function deckView() {
+  const d = D(), n = d.cards.length;
+  app.innerHTML = `<header class="top"><button class="btn" data-act="home">← Stapels</button><h1>${esc(d.name)}</h1><div class="sp"></div>
+  <button class="btn" data-act="study" ${n ? '' : 'disabled'}>▶ Oefenen</button>
+  <button class="btn pri" data-act="print" ${n ? '' : 'disabled'}>🖨 Printen</button>
+  <button class="btn" data-act="style">🎨 Opmaak</button>
+  <button class="btn" data-act="import">⇩ Importeren</button>
+  <button class="btn" data-act="export" ${n ? '' : 'disabled'}>⇧ Exporteren</button></header>
+  <main class="wrap"><div class="bar"><div class="seg"><button data-act="side" data-s="front" class="${ui.side === 'front' ? 'on' : ''}">Voorkant</button><button data-act="side" data-s="back" class="${ui.side === 'back' ? 'on' : ''}">Achterkant</button></div>
+  <input id="q" placeholder="Zoek in kaarten" value="${esc(ui.q)}"><div class="sp"></div><button class="btn pri" data-act="newcard">+ Nieuwe kaart</button></div>
+  <div id="grid"></div><p class="hint">Zo zien de kaartjes er geprint uit (5,2 × 2,6 cm). Klik op een kaartje om te bewerken.</p></main>`;
+  renderGrid();
+}
+function renderGrid() {
+  const d = D(), q = ui.q.toLowerCase();
+  const cards = d.cards.filter(c => !q || c.f.toLowerCase().includes(q) || c.b.toLowerCase().includes(q));
+  $('#grid').innerHTML = d.cards.length
+    ? `<div class="grid">${cards.map(c => `<div class="tile" data-act="editcard" data-id="${c.id}">${cardWrap(d, ui.side === 'front' ? c.f : c.b, ui.side, 1.05)}<button class="x l" data-act="delcard" data-id="${c.id}" title="Verwijderen">🗑</button><button class="x m" data-act="dupcard" data-id="${c.id}" title="Dupliceren">⧉</button></div>`).join('')}</div>`
+    : `<div class="empty"><h2>Nog geen kaarten</h2><p class="sub">Voeg een kaart toe of importeer een lijst.</p></div>`;
+  fit($('#grid'));
+}
+
+function printView() {
+  const p = db.print;
+  const sel = (k, opts) => `<select data-p="${k}">${opts.map(([v, l]) => `<option value="${v}" ${p[k] === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+  app.innerHTML = `<header class="top"><button class="btn" data-act="back">← Terug</button><h1>Printen</h1></header>
+  <main class="wrap narrow"><section class="panel">
+    <div class="row"><span>Omdraaien over</span>${sel('flip', [['long', 'Lange zijde'], ['short', 'Korte zijde']])}</div>
+    <div class="row"><span>Afdrukken</span>${sel('mode', [['both', 'Dubbelzijdig'], ['front', 'Alleen voorkanten'], ['back', 'Alleen achterkanten']])}</div>
+    <label class="row"><span>Knippijnen</span><input type="checkbox" data-p="cut" ${p.cut ? 'checked' : ''}></label>
+    <details><summary>Achterkant uitlijnen</summary><div><span class="sub">Valt de achterkant niet precies op de voorkant? Print één vel, houd het tegen het licht en verschuif de achterkant in stappen van 0,1 mm. De instelling wordt onthouden.</span>
+      <div class="row"><span>Horizontaal (mm)</span><input type="number" step="0.1" min="-5" max="5" data-p="ox" value="${p.ox}"></div>
+      <div class="row"><span>Verticaal (mm)</span><input type="number" step="0.1" min="-5" max="5" data-p="oy" value="${p.oy}"></div></div></details>
+    <details><summary>Vel opnieuw gebruiken</summary><div><span class="sub">Heb je een half gebruikt vel? Begin dan op een latere positie; de eerste plekken blijven leeg (van linksboven naar rechtsonder).</span>
+      <div class="row"><span>Begin op positie (1–30)</span><input type="number" step="1" min="1" max="30" data-p="start" value="${p.start + 1}"></div></div></details>
+    <span class="sub">${IS_APP ? 'Papier A4, schaal 100% en geen marges staan al ingesteld. Kies in het Windows-printvenster je printer en controleer of dubbelzijdig (omdraaien over de gekozen zijde) aan staat.' : 'Kies in het printvenster: papier A4, schaal 100%, marges geen, kop- en voetteksten uit, en dubbelzijdig met omdraaien over de gekozen zijde.'} De achterkant staat gespiegeld, zodat voor- en achterkant na het omdraaien precies op elkaar vallen.</span>
+  </section><div id="pv" class="prev"></div></main>
+  <footer class="bar2"><span id="pinfo" class="sub"></span><button class="btn pri big" data-act="doprint">🖨 Printen (Ctrl+P)</button></footer>`;
+  refreshPrint();
+}
+function refreshPrint() {
+  const d = D(), p = db.print, sheets = sheetsOf(d.cards, p.start);
+  const sides = p.mode === 'both' ? ['front', 'back'] : [p.mode];
+  const pages = [];
+  sheets.forEach((s, i) => sides.forEach(sd => pages.push({ html:pageHTML(d, s, sd, p), label:`Vel ${i + 1} van ${sheets.length} · ${sd === 'front' ? 'voorkant' : 'achterkant'}` })));
+  const z = Math.max(.25, Math.min(.55, (innerWidth - 100) / 2 / 794));
+  $('#pv').innerHTML = pages.map(pg => `<figure class="pf"><div class="pz" style="zoom:${z}">${pg.html}</div><figcaption>${pg.label}</figcaption></figure>`).join('');
+  $('#printRoot').innerHTML = pages.map(pg => pg.html).join('');
+  $('#pinfo').textContent = `${d.cards.length} kaarten · ${sheets.length} ${sheets.length === 1 ? 'vel' : 'vellen'} A4 · ${pages.length} pagina's`;
+  fit($('#pv')); fit($('#printRoot')); save();
+}
+
+function startStudy() {
+  const d = D(), q = [...d.cards];
+  for (let i = q.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [q[i], q[j]] = [q[j], q[i]]; }
+  st = { queue:q, known:0, flipped:false, rev:st ? st.rev : false, total:d.cards.length };
+  ui.view = 'study'; render();
+}
+function ctl() {
+  return st.flipped
+    ? `<button class="btn big" style="background:#FF9500;border-color:#FF9500;color:#fff" data-act="again">↺ Nog eens</button><button class="btn big" style="background:#34C759;border-color:#34C759;color:#fff" data-act="know">✓ Weet ik</button>`
+    : `<button class="btn pri big" data-act="flip">Toon antwoord</button>`;
+}
+function studyView() {
+  const d = D(), c = st.queue[0], z = Math.max(.8, Math.min(560, innerWidth - 48) / 196.5);
+  app.innerHTML = `<header class="top"><button class="btn" data-act="back">✕ Sluit</button><h1>Oefenen</h1></header>
+  <main class="wrap study"><progress value="${st.known}" max="${Math.max(st.total, 1)}"></progress><div class="sub">${st.known} van ${st.total} gekend</div><button class="btn" data-act="rev">Begin met: ${st.rev ? 'achterkant' : 'voorkant'}</button>
+  ${c ? `<div style="zoom:${z}"><div class="flip ${st.flipped ? 'on' : ''}" data-act="flip"><div class="flipin"><div class="face">${cardHTML(d, st.rev ? c.b : c.f, st.rev ? 'back' : 'front')}</div><div class="face bk">${cardHTML(d, st.rev ? c.f : c.b, st.rev ? 'front' : 'back')}</div></div></div></div>
+  <div class="sub">Klik op de kaart of druk op spatie om te draaien · pijl rechts = weet ik · pijl links = nog eens</div><div class="ctl" id="ctl">${ctl()}</div>`
+  : `<div class="empty"><h2>🎉 Goed gedaan!</h2><p class="sub">Je kent alle ${st.total} kaarten.</p><button class="btn pri big" data-act="study">Opnieuw oefenen</button></div>`}</main>`;
+}
+function answer(knew) {
+  if (!st.queue.length || !st.flipped) return;
+  const c = st.queue.shift();
+  if (knew) st.known++; else st.queue.push(c);
+  st.flipped = false; render();
+}
+function flipCard() {
+  if (!st || !st.queue.length) return;
+  st.flipped = !st.flipped;
+  $('.flip').classList.toggle('on', st.flipped);
+  $('#ctl').innerHTML = ctl();
+}
+
+/* ---------- vensters ---------- */
+function modal(html) { $('#modal').innerHTML = `<div class="ov" data-act="closemodal"><div class="dlg">${html}</div></div>`; }
+function closeModal() { $('#modal').innerHTML = ''; }
+
+function openNewDeck() {
+  modal(`<h2>Nieuwe stapel</h2><label>Naam<input id="dn" placeholder="Bijv. Frans woordjes" autocomplete="off"></label><div class="acts"><button class="btn" data-act="closemodal">Annuleer</button><button class="btn pri" data-act="createdeck">Maak aan</button></div>`);
+  $('#dn').focus();
+}
+function createDeck() {
+  const d = newDeck($('#dn').value.trim() || 'Nieuwe stapel');
+  db.decks.push(d); save(); closeModal();
+  ui.deckId = d.id; ui.view = 'deck'; render();
+}
+
+function openEditor(id) {
+  const d = D(), c = id ? d.cards.find(x => x.id === id) : null;
+  edit = { id, added:0 };
+  modal(`<h2>${c ? 'Kaart bewerken' : 'Nieuwe kaart'}</h2><div class="pre" id="epre"></div>
+  <label>Voorkant<input id="ef" value="${esc(c ? c.f : '')}" autocomplete="off"></label>
+  <label>Achterkant<input id="eb" value="${esc(c ? c.b : '')}" autocomplete="off"></label>
+  <div class="sub" id="ecount"></div>
+  <div class="acts"><button class="btn" data-act="closemodal">${c ? 'Annuleer' : 'Sluiten'}</button>${c ? '' : '<button class="btn" data-act="savenext">Voeg toe en maak nog een</button>'}<button class="btn pri" data-act="savecard">${c ? 'Bewaar' : 'Voeg toe'}</button></div>`);
+  updEditPre('front'); $('#ef').focus();
+}
+function updEditPre(side) {
+  const d = D(), t = (side === 'front' ? $('#ef') : $('#eb')).value;
+  $('#epre').innerHTML = cardWrap(d, t, side, 1.9) + `<small>${side === 'front' ? 'Voorkant' : 'Achterkant'}</small>`;
+  fit($('#epre'));
+}
+function saveCard(next) {
+  const d = D(), f = $('#ef').value.trim(), b = $('#eb').value.trim();
+  if (!f && !b) return;
+  if (edit.id) { const c = d.cards.find(x => x.id === edit.id); c.f = f; c.b = b; }
+  else { d.cards.push({ id:uid(), f, b }); edit.added++; }
+  save();
+  if (next && !edit.id) {
+    $('#ef').value = ''; $('#eb').value = '';
+    $('#ecount').textContent = `${edit.added} ${edit.added === 1 ? 'kaart' : 'kaarten'} toegevoegd`;
+    updEditPre('front'); $('#ef').focus();
+  } else closeModal();
+  render();
+}
+
+function openStyle() {
+  const d = D();
+  modal(`<h2>Opmaak</h2><div class="pre" id="spre"></div>
+  <label>Naam<input id="sn" value="${esc(d.name)}"></label>
+  <label>Kleur<span class="sw">${Object.keys(COLORS).map(k => `<i data-act="scolor" data-v="${k}" title="${k === 'white' ? 'Wit' : ''}" style="background:${COLORS[k]};color:${k === 'white' ? '#000' : '#fff'};box-shadow:inset 0 0 0 1px rgba(128,128,128,.5)">${d.color === k ? '✓' : ''}</i>`).join('')}</span></label>
+  <label>Kaartstijl<span class="tiles">${Object.keys(THEMES).map(k => `<span class="tl ${d.theme === k ? 'on' : ''}" data-act="stheme" data-v="${k}">${cardWrap({ ...d, theme:k }, 'Voorbeeld', 'front', .55)}<div>${THEMES[k]}</div></span>`).join('')}</span></label>
+  <label>Lettertype<span class="tiles">${Object.keys(FONTS).map(k => `<span class="tl ${d.font === k ? 'on' : ''}" data-act="sfont" data-v="${k}"><div class="big" style="font-family:${FONTS[k]}">Aa</div><div>${k}</div></span>`).join('')}</span></label>
+  <label>Tekstgrootte: <b id="ssz">${d.size} pt</b><input type="range" id="ss" min="8" max="24" step="1" value="${d.size}"></label>
+  <label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="sb" ${d.bold ? 'checked' : ''}> Vet</label>
+  <div class="acts"><button class="btn pri" data-act="closemodal">Klaar</button></div>`);
+  updStylePre();
+}
+function updStylePre() { const d = D(); $('#spre').innerHTML = cardWrap(d, d.cards[0] ? d.cards[0].f : 'Voorbeeld', 'front', 1.9); fit($('#spre')); }
+function styleChanged(rebuild) { save(); if (rebuild) openStyle(); else updStylePre(); if (ui.view === 'deck') { const q = $('#q'); const keep = q ? q.value : ''; render(); } }
+
+function openImport() {
+  modal(`<h2>Importeren</h2><span class="sub">Plak je lijst of kies een CSV-/tekstbestand (uit Excel, Numbers of Google Sheets): één kaart per regel, voorkant en achterkant gescheiden door een puntkomma, tab of komma. Voorbeeld: hond;dog</span>
+  <textarea id="itxt" rows="8" placeholder="hond;dog&#10;kat;cat"></textarea>
+  <div class="acts"><label class="btn" style="display:inline-block;cursor:pointer;color:var(--text)">Kies bestand…<input type="file" id="ifile" accept=".csv,.txt,text/csv,text/plain" hidden></label><div class="sp"></div><button class="btn" data-act="closemodal">Annuleer</button><button class="btn pri" data-act="doimport">Importeer</button></div>`);
+}
+function readTextFile(file, cb) {
+  const r = new FileReader();
+  r.onload = () => { let t; try { t = new TextDecoder('utf-8', { fatal:true }).decode(r.result); } catch (e) { t = new TextDecoder('windows-1252').decode(r.result); } cb(t); };
+  r.readAsArrayBuffer(file);
+}
+
+function openHelp() {
+  const blk = (t, body) => `<div class="hb"><h3>${t}</h3>${body}</div>`;
+  const step = (n, t) => `<div class="st"><b>${n}</b><span>${t}</span></div>`;
+  modal(`<h2>Help</h2>
+  ${blk('📚 Zo maak je flitskaarten',
+    step(1, 'Maak een stapel en voeg kaarten toe, of importeer een lijst uit Excel, Numbers of Google Sheets (CSV).') +
+    step(2, 'Kies kleur, stijl en lettertype bij Opmaak. Het voorbeeld is precies wat je print.') +
+    step(3, 'Kies Printen, controleer het voorbeeld en print op A4.') +
+    step(4, 'Knip langs de stippellijnen: 5,2 × 2,6 cm per kaartje, 30 per vel.'))}
+  ${blk('🖨 Goed printen',
+    '<p>De app zet het papier op A4, schaal 100% en geen marges. Staat in het printvenster “aanpassen aan pagina” aan? Zet dat dan uit, anders worden de kaartjes kleiner dan 5,2 × 2,6 cm.</p>' +
+    '<p>Dubbelzijdig: kies omdraaien over de lange zijde (standaard). Past je printer dat anders toe, kies dan de korte zijde.</p>' +
+    '<p>Valt de achterkant niet precies op de voorkant? Gebruik Achterkant uitlijnen en verschuif in stappen van 0,1 mm. Print eerst één testvel.</p>')}
+  ${blk('📄 Geen dubbelzijdige printer?',
+    '<p>Kies Afdrukken › Alleen voorkanten en print alle vellen. Leg ze daarna terug in de papierlade met de bedrukte kant zoals je printer vereist, kies Alleen achterkanten en print opnieuw. Doe eerst een test met twee vellen.</p>')}
+  ${blk('🌱 Papier besparen',
+    '<p>Onder Vel opnieuw gebruiken kies je een beginpositie, zodat je een half gebruikt vel kunt afmaken.</p>')}
+  ${blk('💾 Je gegevens',
+    '<p>Alles blijft op deze computer. Maak af en toe een back-up, bijvoorbeeld voordat je Windows opnieuw installeert.</p>' +
+    '<div class="acts" style="justify-content:flex-start"><button class="btn" data-act="backup">Back-up maken</button><label class="btn" style="display:inline-block;cursor:pointer;color:var(--text)">Back-up herstellen<input type="file" id="rfile" accept=".json,application/json" hidden></label></div>')}
+  ${blk('🔒 Privacy', '<p>Er is geen account en geen internet nodig. De app verzamelt geen gegevens en volgt je niet.</p>')}
+  <p class="sub" style="text-align:center;margin:0">Flitskaarten · versie ${APP_VERSION}</p>
+  <div class="acts"><button class="btn pri" data-act="closemodal">Klaar</button></div>`);
+}
+
+function confirmBox(text, yes, fn) {
+  pending = fn;
+  modal(`<h2>${esc(text)}</h2><div class="acts"><button class="btn" data-act="closemodal">Annuleer</button><button class="btn pri" data-act="confirmyes">${esc(yes)}</button></div>`);
+}
+function info(text) { modal(`<h2>${esc(text)}</h2><div class="acts"><button class="btn pri" data-act="closemodal">OK</button></div>`); }
+function doPrint() {
+  const p = db.print;
+  const duplex = p.mode === 'both' ? (p.flip === 'long' ? 'longEdge' : 'shortEdge') : 'simplex';
+  if (window.nativePrint) {
+    window.nativePrint({ duplex }).then(r => { if (r && !r.ok && r.reason && !/cancel/i.test(r.reason)) info('Printen is niet gelukt: ' + r.reason); });
+  } else window.print();
+}
+function download(name, text, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+}
+const safe = s => s.replace(/[\\/:*?"<>|]/g, '').trim() || 'Flitskaarten';
+
+/* ---------- gebeurtenissen ---------- */
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]');
+  if (!el) return;
+  if (el.classList.contains('ov') && e.target !== el) return;
+  const a = el.dataset.act, id = el.dataset.id, d = ui.deckId ? D() : null;
+  switch (a) {
+    case 'help': openHelp(); break;
+    case 'newdeck': openNewDeck(); break;
+    case 'createdeck': createDeck(); break;
+    case 'sample': { const s = newDeck('Voorbeeld: Frans'); s.color = 'teal'; importLines(s, 'bonjour;hallo\nmerci;bedankt\nau revoir;tot ziens\nla maison;het huis\nle chat;de kat\nl\'eau;het water'); db.decks.push(s); save(); ui.deckId = s.id; ui.view = 'deck'; render(); break; }
+    case 'open': ui.deckId = id; ui.view = 'deck'; ui.q = ''; ui.side = 'front'; render(); break;
+    case 'deldeck': { const x = db.decks.find(k => k.id === id); confirmBox(`Stapel “${x.name}” en alle kaarten verwijderen?`, 'Verwijderen', () => { db.decks = db.decks.filter(k => k.id !== id); save(); render(); }); break; }
+    case 'home': ui.view = 'home'; render(); break;
+    case 'back': ui.view = 'deck'; render(); break;
+    case 'side': ui.side = el.dataset.s; render(); break;
+    case 'newcard': openEditor(null); break;
+    case 'editcard': openEditor(id); break;
+    case 'dupcard': { const i = d.cards.findIndex(c => c.id === id); d.cards.splice(i + 1, 0, { id:uid(), f:d.cards[i].f, b:d.cards[i].b }); save(); renderGrid(); break; }
+    case 'delcard': d.cards = d.cards.filter(c => c.id !== id); save(); render(); break;
+    case 'savecard': saveCard(false); break;
+    case 'savenext': saveCard(true); break;
+    case 'closemodal': closeModal(); break;
+    case 'confirmyes': { const f = pending; pending = null; closeModal(); if (f) f(); break; }
+    case 'style': openStyle(); break;
+    case 'scolor': d.color = el.dataset.v; styleChanged(true); break;
+    case 'stheme': d.theme = el.dataset.v; styleChanged(true); break;
+    case 'sfont': d.font = el.dataset.v; styleChanged(true); break;
+    case 'import': openImport(); break;
+    case 'doimport': { const n = importLines(d, $('#itxt').value); save(); closeModal(); render(); if (!n) info('Geen kaarten gevonden. Gebruik één kaart per regel: voorkant;achterkant'); break; }
+    case 'export': download(safe(d.name) + '.csv', '\ufeff' + d.cards.map(c => `${c.f.replace(/;/g, ',')};${c.b.replace(/;/g, ',')}`).join('\r\n'), 'text/csv;charset=utf-8'); break;
+    case 'print': ui.view = 'print'; render(); break;
+    case 'doprint': doPrint(); break;
+    case 'study': startStudy(); break;
+    case 'flip': flipCard(); break;
+    case 'know': answer(true); break;
+    case 'again': answer(false); break;
+    case 'rev': st.rev = !st.rev; startStudy(); break;
+    case 'backup': download('Flitskaarten-back-up.json', JSON.stringify(db), 'application/json'); break;
+  }
+});
+
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.id === 'q') { ui.q = t.value; renderGrid(); }
+  else if (t.id === 'ef') updEditPre('front');
+  else if (t.id === 'eb') updEditPre('back');
+  else if (t.id === 'sn') { D().name = t.value; save(); }
+  else if (t.id === 'ss') { D().size = +t.value; $('#ssz').textContent = t.value + ' pt'; styleChanged(false); }
+  else if (t.id === 'sb') { D().bold = t.checked; styleChanged(false); }
+  else if (t.dataset.p && t.type === 'number') applyP(t);
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.p && t.type !== 'number') applyP(t);
+  else if (t.id === 'ifile' && t.files[0]) readTextFile(t.files[0], txt => { $('#itxt').value = txt.replace(/^\ufeff/, ''); });
+  else if (t.id === 'rfile' && t.files[0]) readTextFile(t.files[0], txt => {
+    let x; try { x = JSON.parse(txt); if (!Array.isArray(x.decks)) throw 0; } catch (err) { info('Dit is geen geldige back-up van Flitskaarten.'); return; }
+    confirmBox('Alle huidige stapels vervangen door de back-up?', 'Vervangen', () => { db = { decks:x.decks, print:{ ...DEFP, ...x.print } }; save(); ui.view = 'home'; render(); });
+  });
+});
+function applyP(t) {
+  const k = t.dataset.p;
+  db.print[k] = t.type === 'checkbox' ? t.checked : t.type === 'number' ? (k === 'start' ? Math.min(30, Math.max(1, Math.round(+t.value || 1))) - 1 : Math.min(5, Math.max(-5, +t.value || 0))) : t.value;
+  refreshPrint();
+}
+document.addEventListener('focusin', e => { if (e.target.id === 'ef') updEditPre('front'); if (e.target.id === 'eb') updEditPre('back'); });
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'p') { e.preventDefault(); if (ui.view === 'print') doPrint(); return; }
+  if (e.key === 'Escape') closeModal();
+  if (e.target.id === 'ef' && e.key === 'Enter') { e.preventDefault(); $('#eb').focus(); }
+  else if (e.target.id === 'eb' && e.key === 'Enter') { e.preventDefault(); saveCard(!edit.id); }
+  else if (e.target.id === 'dn' && e.key === 'Enter') createDeck();
+  else if (ui.view === 'study' && st && !$('#modal').firstChild) {
+    if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (st.queue.length) flipCard(); }
+    else if (e.key === 'ArrowRight') answer(true);
+    else if (e.key === 'ArrowLeft') answer(false);
+  }
+});
+addEventListener('resize', () => { if (ui.view === 'print') refreshPrint(); });
+
+render();
+</script>
+</body>
+</html>

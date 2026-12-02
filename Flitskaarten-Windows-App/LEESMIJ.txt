@@ -1,0 +1,24 @@
+FLITSKAARTEN VOOR WINDOWS - zo krijg je het .exe-bestand
+
+Je hebt NIETS te typen. Kies een van deze twee manieren.
+
+MANIER 1 - Op een Windows-computer (het snelst)
+1. Pak deze zip uit (rechtermuisknop > Alles uitpakken).
+2. Installeer eenmalig Node.js (LTS) van https://nodejs.org (gewoon op "Volgende" klikken).
+3. Dubbelklik op "Bouw-Flitskaarten.bat" en wacht een paar minuten.
+4. De map "dist" gaat open met:
+   - Flitskaarten-installatie.exe        (installeert de app, met snelkoppeling)
+   - Flitskaarten-zonder-installatie.exe (direct te starten, ook vanaf een USB-stick)
+
+MANIER 2 - Zonder iets te installeren (via GitHub, gratis)
+1. Maak een gratis account op https://github.com en kies "New repository" (naam: flitskaarten).
+2. Pak deze zip uit en sleep ALLE bestanden en mappen naar de pagina "uploading an existing file"
+   (let op: ook de map ".github"; zie je die niet, kies dan "Add file > Create new file", typ als naam
+   .github/workflows/build.yml en plak daarin de inhoud van dat bestand). Klik "Commit changes".
+3. Open het tabblad "Actions". Wacht tot "Bouw Windows-app" een groen vinkje heeft (± 3 minuten).
+4. Klik erop, scroll naar "Artifacts" en download "Flitskaarten-Windows". Pak de zip uit: daar staan de .exe-bestanden.
+
+LET OP
+- Windows kan bij de eerste keer een blauw scherm tonen ("Windows heeft uw pc beschermd") omdat het
+  programma geen betaald handtekening-certificaat heeft. Klik op "Meer info" en dan "Toch uitvoeren".
+- Je gegevens worden op de computer zelf bewaard. Maak af en toe een back-up via Help > Back-up maken.

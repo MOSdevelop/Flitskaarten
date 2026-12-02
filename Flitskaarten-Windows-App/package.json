@@ -1,0 +1,36 @@
+{
+  "name": "flitskaarten",
+  "productName": "Flitskaarten",
+  "version": "1.0.0",
+  "description": "Maak flitskaarten van 5,2 x 2,6 cm en print ze dubbelzijdig met knippijnen",
+  "author": "Flitskaarten",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "nl.flitskaarten.app",
+    "productName": "Flitskaarten",
+    "files": ["main.js", "preload.js", "index.html"],
+    "directories": { "output": "dist", "buildResources": "build" },
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        { "target": "nsis", "arch": ["x64"] },
+        { "target": "portable", "arch": ["x64"] }
+      ]
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "shortcutName": "Flitskaarten",
+      "artifactName": "Flitskaarten-installatie.exe"
+    },
+    "portable": { "artifactName": "Flitskaarten-zonder-installatie.exe" }
+  }
+}
